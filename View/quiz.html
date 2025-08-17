@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoQuiz - Quiz</title>
+
+  <style>
+    body {
+      background-color: #fca3a3;
+      display: flex;
+      flex-direction: column;
+      font-family: Arial, Helvetica, sans-serif;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    #divBorda {
+      background-color: rgba(255, 255, 255, 0.9);
+      border-radius: 9px;
+      max-width: 600px;
+      width: 90%;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      margin-top: 20px;
+      padding: 30px;
+    }
+
+    h1 {
+      color: #fca3a3;
+      text-align: center;
+    }
+
+    .question {
+      font-size: 18px;
+      margin: 20px 0 10px 0;
+      color: #333;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .options button {
+      margin: 5px 0;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background-color: #fca3a3;
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .options button:hover {
+      background-color: #f77;
+    }
+
+    #mensagem {
+      margin-top: 20px;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div id="divBorda">
+    <h1>EcoQuiz</h1>
+    <div id="quiz"></div>
+    <div id="mensagem"></div>
+  </div>
+
+<script>
+const baseURL = "http://localhost/ecoquiz/public/";
+let perguntas = [];
+let indiceAtual = 0;
+let pontuacao = 0;
+let total = 0;
+
+/*comentado pq n consegui conectar o roteador
+
+const userId = localStorage.getItem("user_id");
+if(!userId){
+  alert("Você precisa se cadastrar antes de jogar!");
+  window.location.href = "index.html";
+}*/
+
+async function carregarPerguntas(){
+  try {
+    const resp = await fetch("https://opentdb.com/api.php?amount=5&type=multiple&encode=url3986");
+    const data = await resp.json();
+    perguntas = data.results.map(p => {
+      return {
+        pergunta: decodeURIComponent(p.question),
+        correta: decodeURIComponent(p.correct_answer),
+        opcoes: embaralhar([decodeURIComponent(p.correct_answer), ...p.incorrect_answers.map(o => decodeURIComponent(o))])
+      };
+    });
+    total = perguntas.length;
+    mostrarPergunta();
+  } catch (error) {
+    console.error("Erro ao buscar perguntas:", error);
+    document.getElementById("mensagem").textContent = "Erro ao carregar perguntas!";
+  }
+}
+
+function mostrarPergunta(){
+  const quizDiv = document.getElementById("quiz");
+  quizDiv.innerHTML = "";
+
+  if(indiceAtual >= perguntas.length){
+    finalizarQuiz();
+    return;
+  }
+
+  const p = perguntas[indiceAtual];
+
+  const perguntaEl = document.createElement("div");
+  perguntaEl.className = "question";
+  perguntaEl.textContent = p.pergunta;
+  quizDiv.appendChild(perguntaEl);
+
+  const opcoesDiv = document.createElement("div");
+  opcoesDiv.className = "options";
+  p.opcoes.forEach(opcao => {
+    const btn = document.createElement("button");
+    btn.textContent = opcao;
+    btn.onclick = () => verificarResposta(opcao, p.correta);
+    opcoesDiv.appendChild(btn);
+  });
+  quizDiv.appendChild(opcoesDiv);
+}
+
+function verificarResposta(opcao, correta){
+  if(opcao === correta){
+    pontuacao++;
+  }
+  indiceAtual++;
+  mostrarPergunta();
+}
+
+async function finalizarQuiz(){
+  document.getElementById("quiz").innerHTML = `
+    <h2>Quiz Finalizado!</h2>
+    <p>Sua pontuação: ${pontuacao} de ${total}</p>
+  `;
+
+  const jsonEnvio = {
+    user_id: parseInt(userId),
+    score: pontuacao,
+    total: total
+  };
+
+  try {
+    const resp = await fetch(baseURL + "submit_quiz.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(jsonEnvio)
+    });
+    const data = await resp.json();
+    console.log(data);
+
+    document.getElementById("mensagem").innerHTML = `<p style="color:green">${data.message}</p>`;
+
+    // redireciona para o ranking após 2seg
+    setTimeout(() => {
+      window.location.href = "ranking.html";
+    }, 2000);
+
+  } catch (error) {
+    console.error("Erro ao salvar resultado:", error);
+    document.getElementById("mensagem").innerHTML = `<p style="color:red">Erro ao salvar resultado!</p>`;
+  }
+}
+
+function embaralhar(array){
+  return array.sort(() => Math.random() - 0.5);
+}
+
+carregarPerguntas();
+</script>
+</body>
+</html>

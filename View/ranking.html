@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>EcoQuiz - Ranking</title>
+  <style>
+    body {
+      background-color: #fca3a3;
+      display: flex;
+      flex-direction: column;
+      font-family: Arial, Helvetica, sans-serif;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    #divBorda {
+      background-color: rgba(255, 255, 255, 0.9);
+      border-radius: 9px;
+      max-width: 700px;
+      width: 90%;
+      box-shadow: 0 0 10px rgba(0,0,0,0.3);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      margin-top: 20px;
+      padding: 30px;
+    }
+    h1 { color: #fca3a3; margin: 0 0 10px 0; }
+    .controls {
+      width: 100%;
+      display:flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .controls button, .controls a {
+      padding: 8px 14px;
+      border-radius: 20px;
+      border: none;
+      background-color: #fca3a3;
+      color: #fff;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    #listaRanking {
+      width: 100%;
+      margin-top: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #e6e6e6;
+    }
+    th { color: #333; font-weight: 600; }
+    td.name { width: 70%; }
+    td.score { width: 30%; text-align: right; font-weight: 700; }
+    #mensagem { margin-top: 12px; color: #666; }
+    @media (max-width:480px){
+      .controls { flex-direction: column; align-items: stretch; }
+      .controls button, .controls a { width: 100%; }
+      td.name { width: 65%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="divBorda">
+    <h1>Ranking</h1>
+
+    <div class="controls">
+      <div>
+        <button id="btnAtualizar">Atualizar</button>
+        <button id="btnJogar">Jogar novamente</button>
+      </div>
+      <div>
+        <a href="index.html">Início</a>
+        <a href="stats.html" style="background-color:#ff8b8b; margin-left:8px;">Estatísticas</a>
+      </div>
+    </div>
+
+    <div id="listaRanking">
+      <table>
+        <thead>
+          <tr><th>Jogador</th><th>Pontuação total</th></tr>
+        </thead>
+        <tbody id="tbodyRanking">
+          <tr><td colspan="2">Carregando ranking...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="mensagem"></div>
+  </div>
+
+<script>
+const baseURL = "http://localhost/ecoquiz/public/";
+const tbody = document.getElementById("tbodyRanking");
+const mensagem = document.getElementById("mensagem");
+const btnAtualizar = document.getElementById("btnAtualizar");
+const btnJogar = document.getElementById("btnJogar");
+
+btnAtualizar.onclick = carregarRanking;
+btnJogar.onclick = () => window.location.href = "quiz.html";
+
+async function carregarRanking(){
+  mensagem.textContent = "";
+  tbody.innerHTML = "<tr><td colspan='2'>Carregando ranking...</td></tr>";
+  try {
+    const resp = await fetch(baseURL + "ranking.php", { method: "GET" });
+    if(!resp.ok) throw new Error("Resposta do servidor não OK: " + resp.status);
+
+    const data = await resp.json(); // array{name, total_score}
+    montarTabela(data);
+  } catch (err) {
+    console.error(err);
+    tbody.innerHTML = "<tr><td colspan='2'>Erro ao carregar ranking.</td></tr>";
+    mensagem.textContent = "Erro de conexão com o servidor. Verifique se o back-end está rodando.";
+  }
+}
+
+function montarTabela(lista){
+  if(!Array.isArray(lista) || lista.length === 0){
+    tbody.innerHTML = "<tr><td colspan='2'>Nenhum jogador encontrado.</td></tr>";
+    return;
+  }
+
+  // ordenar decrescente por total_score (caso não retorne ordenado)
+  lista.sort((a,b) => (b.total_score || 0) - (a.total_score || 0));
+
+  tbody.innerHTML = "";
+  lista.forEach((item, idx) => {
+    const tr = document.createElement("tr");
+    const tdName = document.createElement("td");
+    tdName.className = "name";
+    tdName.textContent = `${idx+1}. ${item.name || "—"}`;
+    const tdScore = document.createElement("td");
+    tdScore.className = "score";
+    tdScore.textContent = item.total_score != null ? item.total_score : "0";
+    tr.appendChild(tdName);
+    tr.appendChild(tdScore);
+    tbody.appendChild(tr);
+  });
+}
+
+carregarRanking();
+</script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoQuiz - Login</title>
+
+    <style>
+        body {
+            background-color: #fca3a3;
+            display: flex;
+            flex-direction: column;
+            font-family: Arial, Helvetica, sans-serif;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        #divBorda {
+            background-color: rgba(255, 255, 255, 0.555);
+            border-radius: 9px;
+            max-width: 450px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin-top: 20px;
+            padding: 30px;
+        }
+
+        .input-container {
+            display: flex;
+            align-items: center;
+            margin-top: 20px;
+            flex-direction: column;
+        }
+
+        .input-container input {
+            margin: 5px 0;
+            padding: 10px;
+            width: 400px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        h1 {
+            color: #fca3a3;
+        }
+
+        .input-container button {
+            margin-top: 10px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 20px;
+            color: white;
+            font-size: 16px;
+            background-color: #fca3a3;
+            cursor: pointer;
+            margin-bottom: 30px;
+        }
+
+        p {
+            color: rgb(193, 180, 180);
+        }
+    </style>
+</head>
+<body>
+    <div id="divBorda">
+        <h1>Entrar no EcoQuiz</h1>
+        <div class="input-container">
+            <input type="text" id="txtNome" placeholder="Digite seu nome">
+            <button id="btnEntrar">Entrar</button>
+        </div>
+        <div id="mensagem"></div>
+    </div>
+
+<script>
+const txtNome = document.getElementById("txtNome");
+const btn = document.getElementById("btnEntrar");
+const mensagem = document.getElementById("mensagem");
+
+btn.onclick = function(){
+    criarUsuario();
+}
+
+async function criarUsuario(){
+    const nome = txtNome.value;
+
+    if (nome === "") {
+        mensagem.textContent = "Por favor, digite seu nome!";
+        return;
+    }
+
+    const jsonEnvio = { "name": nome };
+
+    try {
+        let uri = "http://localhost/ecoquiz/public/users.php";
+        const resposta = await fetch(uri, {
+            method: "POST",
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(jsonEnvio)
+        });
+
+        const data = await resposta.json();
+        console.log(data);
+
+        if(data.id){
+            localStorage.setItem("user_id", data.id);
+            mensagem.innerHTML = `<p style="color:green">${data.message}</p>`;
+            window.location.href = 'quiz.html';
+        } else {
+            mensagem.innerHTML = `<p style="color:red">Erro ao criar usuário</p>`;
+        }
+    } catch (error) {
+        console.error("Erro:", error);
+        mensagem.textContent = "Erro de conexão com o servidor!";
+    }
+}
+</script>
+</body>
+</html>

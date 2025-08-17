@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>EcoQuiz - Estatísticas</title>
+  <style>
+    body {
+      background-color: #fca3a3;
+      display: flex;
+      flex-direction: column;
+      font-family: Arial, Helvetica, sans-serif;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    #divBorda {
+      background-color: rgba(255, 255, 255, 0.9);
+      border-radius: 9px;
+      max-width: 700px;
+      width: 90%;
+      box-shadow: 0 0 10px rgba(0,0,0,0.3);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      margin-top: 20px;
+      padding: 30px;
+    }
+    h1 { color: #fca3a3; margin: 0 0 16px 0; }
+    .cards {
+      display: flex;
+      gap: 16px;
+      width: 100%;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .card {
+      background: white;
+      border-radius: 10px;
+      padding: 18px;
+      flex: 1;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    .card h2 { margin: 0; color: #333; font-size: 20px; }
+    .card p { margin: 6px 0 0 0; color: #666; font-size: 14px; }
+    .controls {
+      width: 100%;
+      display:flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .controls button, .controls a {
+      padding: 8px 14px;
+      border-radius: 20px;
+      border: none;
+      background-color: #fca3a3;
+      color: #fff;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    #mensagem { margin-top: 12px; color: #666; }
+    @media (max-width:600px){
+      .cards { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div id="divBorda">
+    <h1>Estatísticas</h1>
+
+    <div class="controls">
+      <div>
+        <button id="btnAtualizar">Atualizar</button>
+        <button id="btnJogar">Jogar</button>
+      </div>
+      <div>
+        <a href="users.html">Início</a>
+        <a href="ranking.html" style="background-color:#ff8b8b; margin-left:8px;">Ranking</a>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <h2 id="avgRatio">--</h2>
+        <p>Razão média de acertos</p>
+      </div>
+      <div class="card">
+        <h2 id="totalGames">--</h2>
+        <p>Total de jogos</p>
+      </div>
+      <div class="card">
+        <h2 id="totalPlayers">--</h2>
+        <p>Total de jogadores</p>
+      </div>
+    </div>
+
+    <div id="mensagem"></div>
+  </div>
+
+<script>
+const baseURL = "http://localhost/ecoquiz/public/";
+const btnAtualizar = document.getElementById("btnAtualizar");
+const btnJogar = document.getElementById("btnJogar");
+const avgRatioEl = document.getElementById("avgRatio");
+const totalGamesEl = document.getElementById("totalGames");
+const totalPlayersEl = document.getElementById("totalPlayers");
+const mensagem = document.getElementById("mensagem");
+
+btnAtualizar.onclick = carregarStats;
+btnJogar.onclick = () => window.location.href = "quiz.html";
+
+async function carregarStats(){
+  mensagem.textContent = "";
+  avgRatioEl.textContent = "--";
+  totalGamesEl.textContent = "--";
+  totalPlayersEl.textContent = "--";
+
+  try {
+    const resp = await fetch(baseURL + "stats.php", { method: "GET" });
+    if(!resp.ok) throw new Error("Resposta do servidor não OK: " + resp.status);
+    const data = await resp.json(); //avg_correct_ratio, total_games, total_players
+    mostrarStats(data);
+  } catch (err) {
+    console.error(err);
+    mensagem.textContent = "Erro de conexão com o servidor. Verifique se o back-end está rodando.";
+  }
+}
+
+function mostrarStats(data){
+  if(!data) {
+    mensagem.textContent = "Nenhum dado de estatísticas disponível.";
+    return;
+  }
+  avgRatioEl.textContent = data.avg_correct_ratio != null ? data.avg_correct_ratio : "--";
+  totalGamesEl.textContent = data.total_games != null ? data.total_games : "--";
+  totalPlayersEl.textContent = data.total_players != null ? data.total_players : "--";
+}
+
+carregarStats();
+</script>
+</body>
+</html>
